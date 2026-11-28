@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { supabase, isDemoMode } from '../lib/supabase';
 import {
   demoInstitutions,
   demoGroups,
@@ -72,12 +73,56 @@ export function DataProvider({ children }) {
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-    } catch {
-      // ignore storage quota errors
+    if (isDemoMode) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch {
+        // ignore storage quota errors
+      }
     }
   }, [store]);
+
+  // Hydrate from Supabase when VITE_DEMO_MODE=false
+  useEffect(() => {
+    if (isDemoMode || !supabase) return;
+    let cancelled = false;
+    async function loadFromSupabase() {
+      try {
+        const [inst, grp, eq, br, part, apps, ws, rev, notif, rep] = await Promise.all([
+          supabase.from('institutions').select('*'),
+          supabase.from('student_groups').select('*'),
+          supabase.from('equipment').select('*').order('created_at', { ascending: false }),
+          supabase.from('borrowing_requests').select('*').order('created_at', { ascending: false }),
+          supabase.from('campus_partnerships').select('*').order('created_at', { ascending: false }),
+          supabase.from('partnership_applications').select('*').order('created_at', { ascending: false }),
+          supabase.from('workshops').select('*').order('created_at', { ascending: false }),
+          supabase.from('reviews').select('*').order('created_at', { ascending: false }),
+          supabase.from('notifications').select('*').order('created_at', { ascending: false }),
+          supabase.from('reports').select('*').order('created_at', { ascending: false }),
+        ]);
+        if (cancelled) return;
+        setStore((prev) => ({
+          ...prev,
+          institutions: inst.data?.length ? inst.data : prev.institutions,
+          groups: grp.data?.length ? grp.data : prev.groups,
+          equipment: eq.data?.length ? eq.data : prev.equipment,
+          borrowingRequests: br.data || prev.borrowingRequests,
+          partnerships: part.data?.length ? part.data : prev.partnerships,
+          partnershipApplications: apps.data || prev.partnershipApplications,
+          workshops: ws.data?.length ? ws.data : prev.workshops,
+          reviews: rev.data || prev.reviews,
+          notifications: notif.data || prev.notifications,
+          reports: rep.data || prev.reports,
+        }));
+      } catch {
+        // Fallback to initial store if Supabase tables aren't seeded yet
+      }
+    }
+    loadFromSupabase();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function resetDemoData() {
     setStore(initialDemoStore);
