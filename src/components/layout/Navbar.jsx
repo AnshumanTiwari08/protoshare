@@ -39,14 +39,6 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-navy-100">
-      {isDemoMode && (
-        <div className="bg-navy-900 text-cyan-400 text-xs py-1.5 px-4 text-center font-medium">
-          Demo Mode Active — Interactive prototype with clearly labeled sample data.{' '}
-          <Link to="/login" className="underline text-white hover:text-cyan-300 ml-1">
-            Switch Demo Role
-          </Link>
-        </div>
-      )}
       <div className="container-custom flex items-center justify-between h-16">
         <Link to="/" className="flex items-center gap-2.5 group">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-electric-500 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-electric-500/20">
